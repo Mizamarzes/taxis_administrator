@@ -22,6 +22,10 @@ export interface ICreateTarifaPayload {
   vehicleId?: number
 }
 
+export interface ICreateTarifasBulkPayload extends Omit<ICreateTarifaPayload, "tarifaDate"> {
+  tarifaDates: string[]
+}
+
 export interface IUpdateTarifaPayload {
   amount?: number
   description?: string

@@ -2,6 +2,7 @@ import api, { extractApiMessage, type ApiResponse } from "@/lib/api"
 import { getFilenameFromDisposition } from "@/lib/share-file"
 import type {
   ICreateTarifaPayload,
+  ICreateTarifasBulkPayload,
   IUpdateTarifaPayload,
   ITarifasFilters,
   ITarifasPaginatedResponse,
@@ -14,6 +15,15 @@ export async function createTarifaService(payload: ICreateTarifaPayload): Promis
     return response.data
   } catch (error) {
     throw new Error(extractApiMessage(error, "Error al crear la tarifa"))
+  }
+}
+
+export async function createTarifasBulkService(payload: ICreateTarifasBulkPayload): Promise<ApiResponse<Tarifa[]>> {
+  try {
+    const response = await api.post<ApiResponse<Tarifa[]>>("tarifas/create-bulk", payload)
+    return response.data
+  } catch (error) {
+    throw new Error(extractApiMessage(error, "Error al crear las tarifas"))
   }
 }
 

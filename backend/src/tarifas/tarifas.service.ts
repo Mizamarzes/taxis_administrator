@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, SelectQueryBuilder } from 'typeorm';
 import { Workbook } from 'exceljs';
 import { CreateTarifaDto } from './dto/create-tarifa.dto';
+import { CreateTarifasBulkDto } from './dto/create-tarifas-bulk.dto';
 import { UpdateTarifaDto } from './dto/update-tarifa.dto';
 import { TarifaResponseDto } from './dto/tarifa-response.dto';
 import { TarifasFilterDto } from './dto/tarifas-filter.dto';
@@ -184,6 +185,39 @@ export class TarifasService {
         }
 
         return query;
+    }
+
+    async createBulk(dto: CreateTarifasBulkDto, userId: number): Promise<TarifaResponseDto[]> {
+        try {
+            const driverId = await this.resolveDriverId(dto.vehicleId);
+            const dates = [...dto.tarifaDates].sort();
+
+            const saved = await this.tarifasRepository.manager.transaction((manager) =>
+                manager.save(
+                    dates.map((tarifaDate) =>
+                        manager.create(Tarifa, {
+                            amount: dto.amount,
+                            description: dto.description,
+                            paymentMethod: dto.paymentMethod,
+                            tarifaDate,
+                            driverId,
+                            vehicleId: dto.vehicleId,
+                            createdBy: userId,
+                        }),
+                    ),
+                ),
+            );
+
+            const enrichmentMap = await this.buildEnrichmentMap(saved);
+            return mapTarifasToResponseDtos(
+                saved.map((tarifa) => Object.assign(tarifa, { media: [] })),
+                enrichmentMap,
+            );
+        } catch (error) {
+            const err = error as Error;
+            this.logger.error(`Error creating tarifas in bulk: ${err.message}`, err.stack);
+            throw new BadRequestException('Error creating tarifas');
+        }
     }
 
     async findAll(filterDto: TarifasFilterDto): Promise<PaginationResponseDto<TarifaResponseDto>> {

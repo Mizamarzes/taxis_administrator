@@ -15,6 +15,7 @@ import {
 import { ApiOperation, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TarifasService } from './tarifas.service';
 import { CreateTarifaDto } from './dto/create-tarifa.dto';
+import { CreateTarifasBulkDto } from './dto/create-tarifas-bulk.dto';
 import { UpdateTarifaDto } from './dto/update-tarifa.dto';
 import { TarifaResponseDto } from './dto/tarifa-response.dto';
 import { TarifasFilterDto } from './dto/tarifas-filter.dto';
@@ -42,6 +43,22 @@ export class TarifasController {
         return {
             message: 'Tarifa created successfully',
             data: tarifa,
+        };
+    }
+
+    @Post('create-bulk')
+    @Can('tarifas.create')
+    @HttpCode(HttpStatus.CREATED)
+    @ApiOperation({ summary: 'Create the same tarifa for several dates in one transaction' })
+    @ApiResponse({ status: 201, type: [TarifaResponseDto] })
+    async createBulk(
+        @Body() dto: CreateTarifasBulkDto,
+        @ActiveUser() user: JwtPayload,
+    ): Promise<ApiResponseInterface<TarifaResponseDto[]>> {
+        const tarifas = await this.tarifasService.createBulk(dto, user.sub);
+        return {
+            message: `${tarifas.length} tarifas created successfully`,
+            data: tarifas,
         };
     }
 
