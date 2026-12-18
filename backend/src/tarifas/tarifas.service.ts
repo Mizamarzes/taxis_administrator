@@ -153,7 +153,7 @@ export class TarifasService {
     }
 
     private buildFilteredQuery(filter: TarifasExportDto): SelectQueryBuilder<Tarifa> {
-        const { tarifaDateFrom, tarifaDateTo, search, vehicleId } = filter;
+        const { tarifaDateFrom, tarifaDateTo, search, vehicleId, paymentMethod } = filter;
 
         const query = this.tarifasRepository
             .createQueryBuilder('tarifa')
@@ -163,6 +163,10 @@ export class TarifasService {
 
         if (vehicleId) {
             query.andWhere('tarifa.vehicleId = :vehicleId', { vehicleId });
+        }
+
+        if (paymentMethod) {
+            query.andWhere('tarifa.paymentMethod = :paymentMethod', { paymentMethod });
         }
 
         if (tarifaDateFrom) {

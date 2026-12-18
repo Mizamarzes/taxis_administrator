@@ -1,7 +1,8 @@
-import { IsOptional, IsDateString, IsString, IsInt, IsPositive } from 'class-validator';
+import { IsOptional, IsDateString, IsString, IsInt, IsPositive, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PaginationDTO } from '../../common/dto/pagination.dto';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { PaymentMethod } from '../enums/payment-method.enum';
 
 export class TarifasFilterDto extends PaginationDTO {
     @ApiPropertyOptional({
@@ -29,6 +30,14 @@ export class TarifasFilterDto extends PaginationDTO {
     @IsInt()
     @IsPositive()
     vehicleId?: number;
+
+    @ApiPropertyOptional({
+        enum: PaymentMethod,
+        description: 'Método de pago para filtrar tarifas',
+    })
+    @IsOptional()
+    @IsEnum(PaymentMethod)
+    paymentMethod?: PaymentMethod;
 
     @ApiPropertyOptional({
         example: 'conductor',

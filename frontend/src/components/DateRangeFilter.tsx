@@ -19,6 +19,30 @@ interface DateRangeFilterProps {
 
 export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
   const [open, setOpen] = React.useState(false)
+  const [draft, setDraft] = React.useState<DateRange | undefined>(value)
+  const [pendingFrom, setPendingFrom] = React.useState<Date | null>(null)
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) {
+      setDraft(value)
+      setPendingFrom(null)
+    }
+    setOpen(next)
+  }
+
+  const handleSelect = (_range: DateRange | undefined, day: Date) => {
+    if (!pendingFrom) {
+      setPendingFrom(day)
+      setDraft({ from: day, to: undefined })
+      return
+    }
+    const [from, to] = day < pendingFrom ? [day, pendingFrom] : [pendingFrom, day]
+    const range = { from, to }
+    setDraft(range)
+    setPendingFrom(null)
+    onChange(range)
+    setOpen(false)
+  }
 
   const hasRange = value?.from || value?.to
 
@@ -38,7 +62,7 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant={hasRange ? "default" : "outline"}
@@ -65,19 +89,19 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
         <Calendar
           mode="range"
           defaultMonth={value?.from ?? new Date()}
-          selected={value}
-          onSelect={(range) => {
-            onChange(range)
-            if (range?.from && range?.to) {
-              setOpen(false)
-            }
-          }}
+          selected={draft}
+          onSelect={handleSelect}
           numberOfMonths={2}
           disabled={(date) => date > new Date()}
           locale={es}
         />
-        {hasRange && (
-          <div className="border-t p-3 flex justify-end">
+        <div className="border-t p-3 flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            {pendingFrom
+              ? `Inicio: ${format(pendingFrom, "dd MMM yyyy", { locale: es })}. Ahora selecciona la fecha final`
+              : "Selecciona la fecha de inicio"}
+          </p>
+          {hasRange && (
             <Button
               variant="ghost"
               size="sm"
@@ -88,8 +112,8 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
             >
               Limpiar filtro
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   )

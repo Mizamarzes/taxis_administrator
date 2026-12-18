@@ -35,6 +35,7 @@ export interface ITarifasFilters {
   tarifaDateFrom?: string
   tarifaDateTo?: string
   vehicleId?: number
+  paymentMethod?: PaymentMethod
 }
 
 export interface ITarifasPaginatedResponse {

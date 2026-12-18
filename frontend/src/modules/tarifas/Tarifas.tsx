@@ -8,7 +8,8 @@ import { EditTarifaModal } from "./components/EditTarifaModal"
 import { DeleteTarifaModal } from "./components/DeleteTarifaModal"
 import { TarifaDetailModal } from "./components/TarifaDetailModal"
 import { DateRangeFilter } from "@/components/DateRangeFilter"
-import type { ITarifasFilters, Tarifa } from "./types/tarifa.types"
+import type { ITarifasFilters, PaymentMethod, Tarifa } from "./types/tarifa.types"
+import { PAYMENT_METHOD_OPTIONS } from "./constants"
 import { exportTarifasService, getTarifasService } from "./services/tarifa.service"
 import { downloadBlob } from "@/lib/download"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,7 @@ import { useAuth } from "@/contexts/AuthContext"
 
 const LIMIT = 20
 const ALL_VEHICLES = "all"
+const ALL_PAYMENT_METHODS = "all"
 
 const Tarifas = () => {
     const { can } = useAuth()
@@ -33,6 +35,7 @@ const Tarifas = () => {
     const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
     const [vehicles, setVehicles] = useState<Vehicle[]>([])
     const [vehicleFilter, setVehicleFilter] = useState<string>(ALL_VEHICLES)
+    const [paymentFilter, setPaymentFilter] = useState<string>(ALL_PAYMENT_METHODS)
     const [search, setSearch] = useState("")
     const [debouncedSearch, setDebouncedSearch] = useState("")
     const [page, setPage] = useState(1)
@@ -57,7 +60,7 @@ const Tarifas = () => {
 
     useEffect(() => {
         setPage(1)
-    }, [debouncedSearch, dateRange, vehicleFilter])
+    }, [debouncedSearch, dateRange, vehicleFilter, paymentFilter])
 
     const filters = useMemo(() => {
         const result: ITarifasFilters = {}
@@ -65,8 +68,9 @@ const Tarifas = () => {
         if (dateRange?.from) result.tarifaDateFrom = format(dateRange.from, "yyyy-MM-dd")
         if (dateRange?.to) result.tarifaDateTo = format(dateRange.to, "yyyy-MM-dd")
         if (vehicleFilter !== ALL_VEHICLES) result.vehicleId = Number(vehicleFilter)
+        if (paymentFilter !== ALL_PAYMENT_METHODS) result.paymentMethod = paymentFilter as PaymentMethod
         return result
-    }, [debouncedSearch, dateRange, vehicleFilter])
+    }, [debouncedSearch, dateRange, vehicleFilter, paymentFilter])
 
     const fetchTarifas = useCallback(async () => {
         try {
@@ -136,7 +140,7 @@ const Tarifas = () => {
                 currentPage={page}
                 onPageChange={setPage}
                 toolbarRight={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                         {vehicles.length > 0 && (
                             <Select value={vehicleFilter} onValueChange={setVehicleFilter}>
                                 <SelectTrigger className="w-40">
@@ -152,6 +156,19 @@ const Tarifas = () => {
                                 </SelectContent>
                             </Select>
                         )}
+                        <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                            <SelectTrigger className="w-40">
+                                <SelectValue placeholder="Método de pago" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={ALL_PAYMENT_METHODS}>Todos los métodos</SelectItem>
+                                {PAYMENT_METHOD_OPTIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                         <DateRangeFilter value={dateRange} onChange={setDateRange} />
                         <Button
                             variant="outline"

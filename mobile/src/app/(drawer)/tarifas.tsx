@@ -14,13 +14,22 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useTheme } from "@/theme/useTheme"
 import { TarifaCard } from "@/modules/tarifas/components/TarifaCard"
 import { exportTarifasService, getTarifasService } from "@/modules/tarifas/services/tarifa.service"
-import type { ITarifasFilters, Tarifa } from "@/modules/tarifas/types/tarifa.types"
+import { PAYMENT_METHOD_OPTIONS } from "@/modules/tarifas/constants"
+import type { ITarifasFilters, PaymentMethod, Tarifa } from "@/modules/tarifas/types/tarifa.types"
 import { getVehiclesService } from "@/modules/vehicles/services/vehicle.service"
 import type { Vehicle } from "@/modules/vehicles/types/vehicle.types"
 
 type Period = "all" | "today" | "week" | "month" | "custom"
 
 const ALL_VEHICLES = 0
+const ALL_PAYMENT_METHODS = "all"
+
+type PaymentFilter = PaymentMethod | typeof ALL_PAYMENT_METHODS
+
+const PAYMENT_FILTER_OPTIONS: { value: PaymentFilter; label: string }[] = [
+  { value: ALL_PAYMENT_METHODS, label: "Todos" },
+  ...PAYMENT_METHOD_OPTIONS,
+]
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "all", label: "Todas" },
@@ -61,6 +70,7 @@ function TarifasContent() {
   const debouncedSearch = useDebouncedValue(search.trim())
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [vehicleId, setVehicleId] = useState<number>(ALL_VEHICLES)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentFilter>(ALL_PAYMENT_METHODS)
   const [period, setPeriod] = useState<Period>("all")
   const [customFrom, setCustomFrom] = useState("")
   const [customTo, setCustomTo] = useState("")
@@ -75,16 +85,20 @@ function TarifasContent() {
 
   const range = useMemo(() => resolveRange(period, customFrom, customTo), [period, customFrom, customTo])
 
-  const activeFilters = (vehicleId !== ALL_VEHICLES ? 1 : 0) + (period !== "all" ? 1 : 0)
+  const activeFilters =
+    (vehicleId !== ALL_VEHICLES ? 1 : 0) +
+    (paymentMethod !== ALL_PAYMENT_METHODS ? 1 : 0) +
+    (period !== "all" ? 1 : 0)
 
   const filters = useMemo<ITarifasFilters>(
     () => ({
       search: debouncedSearch || undefined,
       vehicleId: vehicleId !== ALL_VEHICLES ? vehicleId : undefined,
+      paymentMethod: paymentMethod !== ALL_PAYMENT_METHODS ? paymentMethod : undefined,
       tarifaDateFrom: range.from,
       tarifaDateTo: range.to,
     }),
-    [debouncedSearch, vehicleId, range.from, range.to],
+    [debouncedSearch, vehicleId, paymentMethod, range.from, range.to],
   )
 
   const fetcher = useCallback((page: number) => getTarifasService({ page, limit: 15, ...filters }), [filters])
@@ -103,6 +117,7 @@ function TarifasContent() {
 
   const clearFilters = () => {
     setVehicleId(ALL_VEHICLES)
+    setPaymentMethod(ALL_PAYMENT_METHODS)
     setPeriod("all")
     setCustomFrom("")
     setCustomTo("")
@@ -174,6 +189,14 @@ function TarifasContent() {
                   allowDeselect={false}
                 />
               )}
+
+              <OptionSelector
+                label="Método de pago"
+                options={PAYMENT_FILTER_OPTIONS}
+                value={paymentMethod}
+                onChange={(value) => setPaymentMethod(value ?? ALL_PAYMENT_METHODS)}
+                allowDeselect={false}
+              />
 
               <OptionSelector
                 label="Fecha"

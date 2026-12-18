@@ -101,6 +101,9 @@ const Dashboard = () => {
               <SelectItem value="today">Hoy</SelectItem>
               <SelectItem value="week">Última semana</SelectItem>
               <SelectItem value="month">Último mes</SelectItem>
+              <SelectItem value="custom" disabled>
+                Personalizado
+              </SelectItem>
             </SelectContent>
           </Select>
 
