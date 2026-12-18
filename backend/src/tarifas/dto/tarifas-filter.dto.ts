@@ -1,4 +1,4 @@
-import { IsOptional, IsDateString, IsString } from 'class-validator';
+import { IsOptional, IsDateString, IsString, IsInt, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PaginationDTO } from '../../common/dto/pagination.dto';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -19,6 +19,16 @@ export class TarifasFilterDto extends PaginationDTO {
     @IsOptional()
     @IsDateString()
     tarifaDateTo?: string;
+
+    @ApiPropertyOptional({
+        example: 1,
+        description: 'ID del vehículo para filtrar tarifas',
+    })
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @IsPositive()
+    vehicleId?: number;
 
     @ApiPropertyOptional({
         example: 'conductor',

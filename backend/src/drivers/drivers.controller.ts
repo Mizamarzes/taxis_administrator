@@ -17,7 +17,8 @@ import { CreateDriverDto } from './dto/create-driver.dto';
 import { UpdateDriverDto } from './dto/update-driver.dto';
 import { DriverResponseDto } from './dto/driver-response.dto';
 import { ApiResponseInterface } from '../common/interfaces/api-response.interface';
-import { PaginationDTO, PaginationResponseDto } from '../common/dto/pagination.dto';
+import { PaginationResponseDto } from '../common/dto/pagination.dto';
+import { DriversFilterDto } from './dto/drivers-filter.dto';
 
 @ApiTags('drivers')
 @Controller('drivers')
@@ -46,9 +47,9 @@ export class DriversController {
     @ApiOperation({ summary: 'Get all drivers with pagination' })
     @ApiResponse({ status: 200, type: [DriverResponseDto] })
     async findAll(
-        @Query() paginationDto: PaginationDTO,
+        @Query() filterDto: DriversFilterDto,
     ): Promise<ApiResponseInterface<PaginationResponseDto<DriverResponseDto>>> {
-        const drivers = await this.driversService.findAll(paginationDto);
+        const drivers = await this.driversService.findAll(filterDto);
         return {
             message: 'Drivers retrieved successfully',
             data: drivers,

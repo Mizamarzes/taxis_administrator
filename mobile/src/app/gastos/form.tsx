@@ -153,13 +153,13 @@ export default function ExpenseFormScreen() {
           />
         )}
 
-        <Input
+        <DateField
           label="Próximo servicio fecha (opcional)"
-          placeholder="AAAA-MM-DD"
           value={form.nextServiceDate}
-          onChangeText={(value) => update("nextServiceDate", value)}
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
+          onChange={(value) => update("nextServiceDate", value)}
+          showShortcuts={false}
+          minimumDate={form.expenseDate || undefined}
+          clearable
         />
 
         <Input

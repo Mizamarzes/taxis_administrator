@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native"
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native"
+import Ionicons from "@expo/vector-icons/Ionicons"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useAuth } from "@/contexts/AuthContext"
 import { Badge } from "@/components/ui/Badge"
@@ -35,6 +36,7 @@ export default function RoleDetailScreen() {
   const [draft, setDraft] = useState<Set<string>>(new Set())
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (query.data) {
@@ -52,6 +54,15 @@ export default function RoleDetailScreen() {
       const next = new Set(prev)
       if (value) next.add(action)
       else next.delete(action)
+      return next
+    })
+  }
+
+  const toggleExpanded = (resource: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(resource)) next.delete(resource)
+      else next.add(resource)
       return next
     })
   }
@@ -140,15 +151,30 @@ export default function RoleDetailScreen() {
 
         {query.data.catalog.map((group) => {
           const granted = group.permissions.filter((permission) => draft.has(permission.action)).length
+          const isOpen = expanded.has(group.resource)
           return (
             <Card key={group.resource} style={styles.group}>
               <View style={styles.groupHeader}>
-                <View style={styles.flex}>
-                  <Text style={[styles.groupTitle, { color: theme.foreground }]}>{group.label}</Text>
-                  <Text style={[styles.groupMeta, { color: theme.mutedForeground }]}>
-                    {granted} de {group.permissions.length}
-                  </Text>
-                </View>
+                <Pressable
+                  onPress={() => toggleExpanded(group.resource)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
+                  accessibilityLabel={`${group.label}, ${granted} de ${group.permissions.length} permisos`}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.groupToggle, pressed && styles.pressed]}
+                >
+                  <Ionicons
+                    name={isOpen ? "chevron-down" : "chevron-forward"}
+                    size={20}
+                    color={theme.mutedForeground}
+                  />
+                  <View style={styles.flex}>
+                    <Text style={[styles.groupTitle, { color: theme.foreground }]}>{group.label}</Text>
+                    <Text style={[styles.groupMeta, { color: theme.mutedForeground }]}>
+                      {granted} de {group.permissions.length}
+                    </Text>
+                  </View>
+                </Pressable>
                 <Switch
                   value={granted === group.permissions.length}
                   onValueChange={(value) => toggleGroup(group, value)}
@@ -157,7 +183,7 @@ export default function RoleDetailScreen() {
                   thumbColor="#FFFFFF"
                 />
               </View>
-              {group.permissions.map((permission) => (
+              {isOpen && group.permissions.map((permission) => (
                 <View key={permission.action} style={[styles.permissionRow, { borderTopColor: theme.border }]}>
                   <View style={styles.flex}>
                     <Text style={[styles.permissionLabel, { color: theme.foreground }]}>
@@ -225,7 +251,9 @@ const styles = StyleSheet.create({
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" },
   note: { fontSize: 13, textAlign: "center" },
   group: { gap: 0 },
-  groupHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 8 },
+  groupHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  groupToggle: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  pressed: { opacity: 0.6 },
   groupTitle: { fontSize: 16, fontWeight: "600" },
   groupMeta: { fontSize: 12 },
   permissionRow: {

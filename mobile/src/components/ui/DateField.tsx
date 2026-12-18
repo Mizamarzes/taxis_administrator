@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native"
 import { subDays, toDateOnly } from "@/lib/format"
-import { Input } from "./Input"
+import { DatePickerField } from "./DatePickerField"
 import { OptionSelector } from "./OptionSelector"
 
 interface DateFieldProps {
@@ -8,10 +8,26 @@ interface DateFieldProps {
   value: string
   onChange: (value: string) => void
   error?: string
+  placeholder?: string
+  showShortcuts?: boolean
   showPastShortcuts?: boolean
+  clearable?: boolean
+  minimumDate?: string
+  maximumDate?: string
 }
 
-export function DateField({ label, value, onChange, error, showPastShortcuts = true }: DateFieldProps) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  error,
+  placeholder,
+  showShortcuts = true,
+  showPastShortcuts = true,
+  clearable = false,
+  minimumDate,
+  maximumDate,
+}: DateFieldProps) {
   const today = new Date()
   const shortcuts = [
     { value: toDateOnly(today), label: "Hoy" },
@@ -20,16 +36,24 @@ export function DateField({ label, value, onChange, error, showPastShortcuts = t
 
   return (
     <View style={styles.group}>
-      <Input
+      <DatePickerField
         label={label}
-        placeholder="AAAA-MM-DD"
         value={value}
-        onChangeText={onChange}
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
+        onChange={onChange}
         error={error}
+        placeholder={placeholder}
+        clearable={clearable}
+        minimumDate={minimumDate}
+        maximumDate={maximumDate}
       />
-      <OptionSelector options={shortcuts} value={value} onChange={(selected) => onChange(selected ?? "")} />
+      {showShortcuts && (
+        <OptionSelector
+          options={shortcuts}
+          value={value}
+          onChange={(selected) => selected && onChange(selected)}
+          allowDeselect={false}
+        />
+      )}
     </View>
   )
 }

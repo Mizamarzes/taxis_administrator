@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import { CreateDriverDto } from './dto/create-driver.dto';
 import { UpdateDriverDto } from './dto/update-driver.dto';
 import { DriverResponseDto } from './dto/driver-response.dto';
 import { Driver } from './entities/driver.entity';
 import { mapDriverToResponseDto, mapDriversToResponseDtos } from './mappers/driver.mappers';
-import { PaginationDTO, PaginationResponseDto } from '../common/dto/pagination.dto';
+import { PaginationResponseDto } from '../common/dto/pagination.dto';
+import { DriversFilterDto } from './dto/drivers-filter.dto';
 import { paginate } from '../common/helpers/pagination.helper';
 import { DeudasService } from '../deudas/deudas.service';
 
@@ -43,12 +44,13 @@ export class DriversService {
         }
     }
 
-    async findAll(paginationDto: PaginationDTO): Promise<PaginationResponseDto<DriverResponseDto>> {
+    async findAll(filterDto: DriversFilterDto): Promise<PaginationResponseDto<DriverResponseDto>> {
         try {
-            const { page, limit } = paginationDto;
+            const { page, limit, search } = filterDto;
             const skip = (page - 1) * limit;
 
             const [drivers, totalItems] = await this.driversRepository.findAndCount({
+                where: search ? { name: ILike(`%${search}%`) } : undefined,
                 order: { createdAt: 'DESC' },
                 skip,
                 take: limit,

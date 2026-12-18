@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { Button } from "@/components/ui/Button"
+import { DateField } from "@/components/ui/DateField"
 import { Input } from "@/components/ui/Input"
 import { OptionSelector } from "@/components/ui/OptionSelector"
 import { LoadingView } from "@/components/ui/StateView"
-import { isValidDateOnly, subDays, toDateOnly } from "@/lib/format"
+import { toDateOnly } from "@/lib/format"
 import { PAYMENT_METHOD_OPTIONS } from "@/modules/tarifas/constants"
 import {
   createTarifaService,
@@ -77,7 +78,6 @@ export default function TarifaFormScreen() {
     const result: FormErrors = {}
     const amount = Number(form.amount)
     if (!form.amount || Number.isNaN(amount) || amount <= 0) result.amount = "Ingresa un monto mayor a 0"
-    if (form.tarifaDate && !isValidDateOnly(form.tarifaDate)) result.tarifaDate = "Usa el formato AAAA-MM-DD"
     return result
   }
 
@@ -109,10 +109,6 @@ export default function TarifaFormScreen() {
   if (isLoading) return <LoadingView />
 
   const vehicleOptions = vehicles.map((vehicle) => ({ value: vehicle.id, label: vehicle.plate }))
-  const dateShortcuts = [
-    { value: today(), label: "Hoy" },
-    { value: toDateOnly(subDays(new Date(), 1)), label: "Ayer" },
-  ]
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -135,23 +131,12 @@ export default function TarifaFormScreen() {
           emptyText="No hay vehículos registrados"
         />
 
-        <View style={styles.dateGroup}>
-          <Input
-            label="Fecha"
-            placeholder="AAAA-MM-DD"
-            value={form.tarifaDate}
-            onChangeText={(value) => update("tarifaDate", value)}
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
-            error={errors.tarifaDate}
-          />
-          <OptionSelector
-            options={dateShortcuts}
-            value={form.tarifaDate}
-            onChange={(value) => value && update("tarifaDate", value)}
-            allowDeselect={false}
-          />
-        </View>
+        <DateField
+          label="Fecha"
+          value={form.tarifaDate}
+          onChange={(value) => update("tarifaDate", value)}
+          error={errors.tarifaDate}
+        />
 
         <OptionSelector
           label="Método de pago"
@@ -186,7 +171,6 @@ export default function TarifaFormScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { padding: 16, gap: 20 },
-  dateGroup: { gap: 8 },
   textArea: { height: 96, paddingTop: 12, textAlignVertical: "top" },
   actions: { flexDirection: "row", gap: 12, marginTop: 8 },
 })

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
 import { RequirePermission } from "@/components/RequirePermission"
+import { DateRangeFields } from "@/components/ui/DateRangeFields"
 import { OptionSelector } from "@/components/ui/OptionSelector"
 import { EmptyView, LoadingView } from "@/components/ui/StateView"
 import { formatCurrency, formatDateOnly, subDays, toDateOnly } from "@/lib/format"
@@ -12,15 +13,18 @@ import { OilChangeForecastCard } from "@/modules/predictions/components/OilChang
 import { getDashboardSummaryService } from "@/modules/dashboard/services/dashboard.service"
 import type { DashboardSummary } from "@/modules/dashboard/types/dashboard.types"
 
-type Preset = "today" | "week" | "month"
+type Preset = "today" | "week" | "month" | "custom"
 
 const PRESET_OPTIONS: { value: Preset; label: string }[] = [
   { value: "today", label: "Hoy" },
   { value: "week", label: "Última semana" },
   { value: "month", label: "Último mes" },
+  { value: "custom", label: "Rango" },
 ]
 
-const getPresetRange = (preset: Preset) => {
+type FixedPreset = Exclude<Preset, "custom">
+
+const getPresetRange = (preset: FixedPreset) => {
   const today = new Date()
   const days = { today: 0, week: 6, month: 29 }[preset]
   return { from: toDateOnly(subDays(today, days)), to: toDateOnly(today) }
@@ -29,12 +33,25 @@ const getPresetRange = (preset: Preset) => {
 function DashboardContent() {
   const theme = useTheme()
   const [preset, setPreset] = useState<Preset>("month")
+  const [customFrom, setCustomFrom] = useState("")
+  const [customTo, setCustomTo] = useState("")
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const range = useMemo(() => getPresetRange(preset), [preset])
+  const range = useMemo(
+    () => (preset === "custom" ? { from: customFrom, to: customTo } : getPresetRange(preset)),
+    [preset, customFrom, customTo],
+  )
+
+  const handlePresetChange = (value: Preset) => {
+    if (value === "custom" && preset !== "custom") {
+      setCustomFrom(range.from)
+      setCustomTo(range.to)
+    }
+    setPreset(value)
+  }
 
   const load = useCallback(async () => {
     setError(null)
@@ -72,9 +89,19 @@ function DashboardContent() {
       <OptionSelector
         options={PRESET_OPTIONS}
         value={preset}
-        onChange={(value) => value && setPreset(value)}
+        onChange={(value) => value && handlePresetChange(value)}
         allowDeselect={false}
       />
+
+      {preset === "custom" && (
+        <DateRangeFields
+          from={customFrom}
+          to={customTo}
+          onChangeFrom={setCustomFrom}
+          onChangeTo={setCustomTo}
+          clearable={false}
+        />
+      )}
 
       {isLoading ? (
         <LoadingView />

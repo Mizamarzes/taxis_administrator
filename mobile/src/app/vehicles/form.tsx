@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react"
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native"
-import { router, Stack } from "expo-router"
+import { router, Stack, useLocalSearchParams } from "expo-router"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { OptionSelector } from "@/components/ui/OptionSelector"
+import { LoadingView } from "@/components/ui/StateView"
 import { getDriversService } from "@/modules/drivers/services/driver.service"
 import type { Driver } from "@/modules/drivers/types/driver.types"
 import { VEHICLE_STATUS } from "@/modules/vehicles/constants"
-import { createVehicleService } from "@/modules/vehicles/services/vehicle.service"
 import {
-  RESTRICTION_DAYS,
-  type ICreateVehiclePayload,
-  type VehicleStatus,
-} from "@/modules/vehicles/types/vehicle.types"
+  createVehicleService,
+  getVehicleByIdService,
+  updateVehicleService,
+} from "@/modules/vehicles/services/vehicle.service"
+import { RESTRICTION_DAYS, type VehicleDriver, type VehicleStatus } from "@/modules/vehicles/types/vehicle.types"
 
 interface FormState {
   plate: string
   drivingRestrictionDay: number | undefined
   vehicleStatus: VehicleStatus
   driverId: number | undefined
-  photoUrl: string
 }
 
 type FormErrors = Partial<Record<keyof FormState, string>>
@@ -29,18 +29,19 @@ const STATUS_OPTIONS = (Object.keys(VEHICLE_STATUS) as VehicleStatus[]).map((val
   label: VEHICLE_STATUS[value].label,
 }))
 
-const URL_REGEX = /^https?:\/\/\S+$/i
-
 export default function VehicleFormScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>()
+  const isEdit = Boolean(id)
   const [form, setForm] = useState<FormState>({
     plate: "",
     drivingRestrictionDay: undefined,
     vehicleStatus: "active",
     driverId: undefined,
-    photoUrl: "",
   })
   const [errors, setErrors] = useState<FormErrors>({})
   const [drivers, setDrivers] = useState<Driver[]>([])
+  const [currentDriver, setCurrentDriver] = useState<VehicleDriver | null>(null)
+  const [isLoading, setIsLoading] = useState(isEdit)
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
@@ -48,6 +49,25 @@ export default function VehicleFormScreen() {
       .then((response) => setDrivers(response.data.items))
       .catch(() => setDrivers([]))
   }, [])
+
+  useEffect(() => {
+    if (!id) return
+    getVehicleByIdService(Number(id))
+      .then(({ data }) => {
+        setForm({
+          plate: data.plate,
+          drivingRestrictionDay: data.drivingRestrictionDay ?? undefined,
+          vehicleStatus: data.vehicleStatus,
+          driverId: data.driverId ?? undefined,
+        })
+        setCurrentDriver(data.driver)
+      })
+      .catch((err: Error) => {
+        Alert.alert("Error", err.message)
+        router.back()
+      })
+      .finally(() => setIsLoading(false))
+  }, [id])
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -57,7 +77,6 @@ export default function VehicleFormScreen() {
   const validate = (): FormErrors => {
     const result: FormErrors = {}
     if (!form.plate.trim()) result.plate = "La placa es obligatoria"
-    if (form.photoUrl.trim() && !URL_REGEX.test(form.photoUrl.trim())) result.photoUrl = "URL no válida"
     return result
   }
 
@@ -68,28 +87,41 @@ export default function VehicleFormScreen() {
       return
     }
     setIsSaving(true)
-    const payload: ICreateVehiclePayload = {
-      plate: form.plate.trim().toUpperCase(),
-      drivingRestrictionDay: form.drivingRestrictionDay,
-      vehicleStatus: form.vehicleStatus,
-      driverId: form.driverId,
-      photoUrl: form.photoUrl.trim() || undefined,
-    }
+    const plate = form.plate.trim().toUpperCase()
     try {
-      await createVehicleService(payload)
+      if (isEdit) {
+        await updateVehicleService(Number(id), {
+          plate,
+          drivingRestrictionDay: form.drivingRestrictionDay ?? null,
+          vehicleStatus: form.vehicleStatus,
+          driverId: form.driverId ?? null,
+        })
+      } else {
+        await createVehicleService({
+          plate,
+          drivingRestrictionDay: form.drivingRestrictionDay,
+          vehicleStatus: form.vehicleStatus,
+          driverId: form.driverId,
+        })
+      }
       router.back()
     } catch (err) {
-      Alert.alert("Error", err instanceof Error ? err.message : "No se pudo crear el vehículo")
+      Alert.alert("Error", err instanceof Error ? err.message : "No se pudo guardar el vehículo")
     } finally {
       setIsSaving(false)
     }
   }
 
+  if (isLoading) return <LoadingView />
+
   const driverOptions = drivers.map((driver) => ({ value: driver.id, label: driver.name }))
+  if (currentDriver && !driverOptions.some((option) => option.value === currentDriver.id)) {
+    driverOptions.unshift({ value: currentDriver.id, label: currentDriver.name })
+  }
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: "Nuevo vehículo" }} />
+      <Stack.Screen options={{ title: isEdit ? "Editar vehículo" : "Nuevo vehículo" }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Input
           label="Placa"
@@ -124,19 +156,14 @@ export default function VehicleFormScreen() {
           emptyText="No hay conductores registrados"
         />
 
-        <Input
-          label="URL de foto (opcional)"
-          placeholder="https://..."
-          value={form.photoUrl}
-          onChangeText={(value) => update("photoUrl", value)}
-          keyboardType="url"
-          autoCapitalize="none"
-          error={errors.photoUrl}
-        />
-
         <View style={styles.actions}>
           <Button title="Cancelar" variant="outline" onPress={() => router.back()} style={styles.flex} />
-          <Button title="Crear vehículo" onPress={handleSubmit} loading={isSaving} style={styles.flex} />
+          <Button
+            title={isEdit ? "Guardar" : "Crear vehículo"}
+            onPress={handleSubmit}
+            loading={isSaving}
+            style={styles.flex}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

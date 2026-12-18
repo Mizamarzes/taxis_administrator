@@ -2,6 +2,7 @@ import api from "@/lib/axios"
 import type {
   ICreateTarifaPayload,
   IUpdateTarifaPayload,
+  ITarifasFilters,
   ITarifasPaginatedResponse,
   Tarifa,
 } from "../types/tarifa.types"
@@ -22,13 +23,9 @@ export async function createTarifaService(
   }
 }
 
-export async function getTarifasService(params: {
-  page: number
-  limit: number
-  search?: string
-  tarifaDateFrom?: string
-  tarifaDateTo?: string
-}): Promise<ApiResponse<ITarifasPaginatedResponse>> {
+export async function getTarifasService(
+  params: { page: number; limit: number } & ITarifasFilters
+): Promise<ApiResponse<ITarifasPaginatedResponse>> {
   try {
     const response = await api.get<ApiResponse<ITarifasPaginatedResponse>>(
       "tarifas/get-all",
@@ -37,6 +34,19 @@ export async function getTarifasService(params: {
     return response.data
   } catch (error) {
     throw new Error("Error al obtener las tarifas")
+  }
+}
+
+export async function exportTarifasService(
+  params: ITarifasFilters
+): Promise<{ blob: Blob; filename: string | null }> {
+  try {
+    const response = await api.get<Blob>("tarifas/export", { params, responseType: "blob" })
+    const disposition = response.headers["content-disposition"] as string | undefined
+    const filename = disposition?.match(/filename="?([^"]+)"?/)?.[1] ?? null
+    return { blob: response.data, filename }
+  } catch (error) {
+    throw new Error("Error al exportar las tarifas")
   }
 }
 

@@ -3,7 +3,6 @@ import {
   DollarSignIcon,
   ReceiptIcon,
   Loader2Icon,
-  FileSpreadsheetIcon,
 } from "lucide-react"
 import { format, subDays } from "date-fns"
 import { es } from "date-fns/locale"
@@ -12,7 +11,6 @@ import { KpiCard } from "./components/KpiCard"
 import { GananciasChart } from "./components/GananciasChart"
 import { RankingTaxis } from "./components/RankingTaxis"
 import { DateRangeFilter } from "@/components/DateRangeFilter"
-import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -107,11 +105,6 @@ const Dashboard = () => {
           </Select>
 
           <DateRangeFilter value={dateRange} onChange={handleRangeChange} />
-
-          <Button variant="outline" size="sm" className="h-9 gap-2">
-            <FileSpreadsheetIcon className="h-4 w-4" />
-            Exportar Excel
-          </Button>
         </div>
       </div>
 

@@ -25,10 +25,10 @@ export interface ICreateDriverPayload {
 
 export interface IUpdateDriverPayload {
   name?: string
-  phone?: string
-  email?: string
-  address?: string
-  hireDate?: string
+  phone?: string | null
+  email?: string | null
+  address?: string | null
+  hireDate?: string | null
   photoUrl?: string
   status?: DriverStatus
 }

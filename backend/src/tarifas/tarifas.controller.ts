@@ -10,13 +10,15 @@ import {
     Patch,
     Post,
     Query,
+    StreamableFile,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TarifasService } from './tarifas.service';
 import { CreateTarifaDto } from './dto/create-tarifa.dto';
 import { UpdateTarifaDto } from './dto/update-tarifa.dto';
 import { TarifaResponseDto } from './dto/tarifa-response.dto';
 import { TarifasFilterDto } from './dto/tarifas-filter.dto';
+import { TarifasExportDto } from './dto/tarifas-export.dto';
 import { ApiResponseInterface } from '../common/interfaces/api-response.interface';
 import { PaginationResponseDto } from '../common/dto/pagination.dto';
 import { ActiveUser } from '../common/decorators/activeUser.decorator';
@@ -56,6 +58,21 @@ export class TarifasController {
             message: 'Tarifas retrieved successfully',
             data: tarifas,
         };
+    }
+
+    @Get('export')
+    @Can('tarifas.read')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Export tarifas to Excel using the same filters as the list' })
+    @ApiProduces('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    @ApiResponse({ status: 200, description: 'Excel file' })
+    async export(@Query() filter: TarifasExportDto): Promise<StreamableFile> {
+        const { buffer, filename } = await this.tarifasService.exportToExcel(filter);
+        return new StreamableFile(buffer, {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            disposition: `attachment; filename="${filename}"`,
+            length: buffer.length,
+        });
     }
 
     @Get('get/:id')

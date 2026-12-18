@@ -1,7 +1,9 @@
 import api, { extractApiMessage, type ApiResponse } from "@/lib/api"
+import { getFilenameFromDisposition } from "@/lib/share-file"
 import type {
   ICreateTarifaPayload,
   IUpdateTarifaPayload,
+  ITarifasFilters,
   ITarifasPaginatedResponse,
   Tarifa,
 } from "../types/tarifa.types"
@@ -15,18 +17,29 @@ export async function createTarifaService(payload: ICreateTarifaPayload): Promis
   }
 }
 
-export async function getTarifasService(params: {
-  page: number
-  limit: number
-  search?: string
-  tarifaDateFrom?: string
-  tarifaDateTo?: string
-}): Promise<ApiResponse<ITarifasPaginatedResponse>> {
+export async function getTarifasService(
+  params: { page: number; limit: number } & ITarifasFilters,
+): Promise<ApiResponse<ITarifasPaginatedResponse>> {
   try {
     const response = await api.get<ApiResponse<ITarifasPaginatedResponse>>("tarifas/get-all", { params })
     return response.data
   } catch (error) {
     throw new Error(extractApiMessage(error, "Error al obtener los registros"))
+  }
+}
+
+export async function exportTarifasService(
+  params: ITarifasFilters,
+): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  try {
+    const response = await api.get<ArrayBuffer>("tarifas/export", {
+      params,
+      responseType: "arraybuffer",
+      timeout: 60000,
+    })
+    return { data: response.data, filename: getFilenameFromDisposition(response.headers["content-disposition"]) }
+  } catch (error) {
+    throw new Error(extractApiMessage(error, "Error al exportar las tarifas"))
   }
 }
 

@@ -56,10 +56,10 @@ export interface ICreateVehiclePayload {
 
 export interface IUpdateVehiclePayload {
   plate?: string
-  drivingRestrictionDay?: number
+  drivingRestrictionDay?: number | null
   photoUrl?: string
   vehicleStatus?: VehicleStatus
-  driverId?: number
+  driverId?: number | null
 }
 
 export interface IVehiclesPaginatedResponse {

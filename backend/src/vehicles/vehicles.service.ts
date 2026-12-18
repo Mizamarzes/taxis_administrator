@@ -6,13 +6,14 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { VehicleResponseDto } from './dto/vehicle-response.dto';
 import { Vehicle } from './entities/vehicle.entity';
 import { mapVehicleToResponseDto, mapVehiclesToResponseDtos } from './mappers/vehicle.mappers';
-import { PaginationDTO, PaginationResponseDto } from '../common/dto/pagination.dto';
+import { PaginationResponseDto } from '../common/dto/pagination.dto';
+import { VehiclesFilterDto } from './dto/vehicles-filter.dto';
 import { paginate } from '../common/helpers/pagination.helper';
 
 @Injectable()
@@ -57,13 +58,14 @@ export class VehiclesService {
     }
 
     async findAll(
-        paginationDto: PaginationDTO,
+        filterDto: VehiclesFilterDto,
     ): Promise<PaginationResponseDto<VehicleResponseDto>> {
         try {
-            const { page, limit } = paginationDto;
+            const { page, limit, search } = filterDto;
             const skip = (page - 1) * limit;
 
             const [vehicles, totalItems] = await this.vehiclesRepository.findAndCount({
+                where: search ? { plate: ILike(`%${search}%`) } : undefined,
                 relations: ['documents', 'driver'],
                 order: { createdAt: 'DESC' },
                 skip,

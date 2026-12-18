@@ -30,6 +30,13 @@ export interface IUpdateTarifaPayload {
   vehicleId?: number
 }
 
+export interface ITarifasFilters {
+  search?: string
+  tarifaDateFrom?: string
+  tarifaDateTo?: string
+  vehicleId?: number
+}
+
 export interface ITarifasPaginatedResponse {
   items: Tarifa[]
   totalItems: number

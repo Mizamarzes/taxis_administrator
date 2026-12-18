@@ -17,14 +17,18 @@ export class CreateDriverDto {
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
-    @Transform(({ value }: { value: string }) => value?.trim())
+    @Transform(({ value }: { value: unknown }) =>
+        typeof value === 'string' ? value.trim() : value,
+    )
     name!: string;
 
     @ApiPropertyOptional({ example: '+573001234567' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
-    @Transform(({ value }: { value: string }) => value?.trim())
+    @Transform(({ value }: { value: unknown }) =>
+        typeof value === 'string' ? value.trim() : value,
+    )
     phone?: string;
 
     @ApiPropertyOptional({ example: '2024-01-15' })
@@ -35,14 +39,18 @@ export class CreateDriverDto {
     @ApiPropertyOptional({ example: 'juan@example.com' })
     @IsOptional()
     @IsEmail()
-    @Transform(({ value }: { value: string }) => value?.trim().toLowerCase())
+    @Transform(({ value }: { value: unknown }) =>
+        typeof value === 'string' ? value.trim().toLowerCase() : value,
+    )
     email?: string;
 
     @ApiPropertyOptional({ example: 'Calle 123 #45-67, Bogotá' })
     @IsOptional()
     @IsString()
     @MaxLength(255)
-    @Transform(({ value }: { value: string }) => value?.trim())
+    @Transform(({ value }: { value: unknown }) =>
+        typeof value === 'string' ? value.trim() : value,
+    )
     address?: string;
 
     @ApiPropertyOptional({ example: 'https://example.com/photo.jpg' })

@@ -18,6 +18,7 @@ export async function createDriverService(payload: ICreateDriverPayload): Promis
 export async function getDriversService(params: {
   page: number
   limit: number
+  search?: string
 }): Promise<ApiResponse<IDriversPaginatedResponse>> {
   try {
     const response = await api.get<ApiResponse<IDriversPaginatedResponse>>("drivers/get-all", { params })

@@ -18,6 +18,7 @@ export async function createVehicleService(payload: ICreateVehiclePayload): Prom
 export async function getVehiclesService(params: {
   page: number
   limit: number
+  search?: string
 }): Promise<ApiResponse<IVehiclesPaginatedResponse>> {
   try {
     const response = await api.get<ApiResponse<IVehiclesPaginatedResponse>>("vehicles/get-all", { params })

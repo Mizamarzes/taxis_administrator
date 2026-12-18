@@ -17,7 +17,8 @@ import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { VehicleResponseDto } from './dto/vehicle-response.dto';
 import { ApiResponseInterface } from '../common/interfaces/api-response.interface';
-import { PaginationDTO, PaginationResponseDto } from '../common/dto/pagination.dto';
+import { PaginationResponseDto } from '../common/dto/pagination.dto';
+import { VehiclesFilterDto } from './dto/vehicles-filter.dto';
 
 @ApiTags('vehicles')
 @Controller('vehicles')
@@ -45,9 +46,9 @@ export class VehiclesController {
     @ApiOperation({ summary: 'Get all vehicles with pagination' })
     @ApiResponse({ status: 200, type: [VehicleResponseDto] })
     async findAll(
-        @Query() paginationDto: PaginationDTO,
+        @Query() filterDto: VehiclesFilterDto,
     ): Promise<ApiResponseInterface<PaginationResponseDto<VehicleResponseDto>>> {
-        const vehicles = await this.vehiclesService.findAll(paginationDto);
+        const vehicles = await this.vehiclesService.findAll(filterDto);
         return {
             message: 'Vehicles retrieved successfully',
             data: vehicles,
